@@ -10,6 +10,8 @@ D-FIFTY is a CreativeCave port of [Michi71’s PicoFaceD5](https://github.com/Mi
 
 ![D-FIFTY player](screens/preview-1.png)
 
+**PANEL update 0.1.2** · The balance and bend controls move a joystick. With the 64 factory programs, the two LED rows show the original bank and number, from 11 to 88. The list still counts from 00 to 63. Update both the artwork and shared PANEL using the Chrome installer with PANEL enabled or the new ZIP and Setup.html. The audio binary is unchanged.
+
 Select **CreativeCave → D-FIFTY** in VST3 Instruments. Open PANEL and touch the first two encoders for bank and preset lists. Turn to browse. Programs start at 00. The seven pages cover playback, controllers, the four partials and upper/lower tone settings. Selecting a different program resets the patch edits. Use Dual or Split to hear the lower tone in a Whole patch.
 
 ![Bank selection](screens/bank-list.png)

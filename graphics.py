@@ -20,71 +20,138 @@ def text(d,x,y,t,n=15,c=ink,w=110,anchor='mm'):
  while font(n).getlength(t)>w*S:n-=.25
  d.text(xy(x,y),t,font=font(n),anchor=anchor,fill=c)
 black='#09090b';cream='#e6e5e3';accent='#75e0ca';dark='#112f30'
+def grad(d,x,y,w,h,top,bottom,r=0):
+ rect(d,x,y,w,h,bottom,r)
+ for i in range(int(h)):
+  c=tuple(round(a+(b-a)*i/max(1,h-1)) for a,b in zip(top,bottom))
+  z=max(0,r-min(i,h-i-1))*.46
+  line(d,x+z,y+i+.4,x+w-z,y+i+.4,c,1.1)
+
+def led(d,x,y,on,r=3):
+ disk(d,x,y,r+1.6,'#060608')
+ if on:
+  for a,c in [(1.22,'#972c1c'),(1,'#ff4534'),(.65,'#ff7552')]:disk(d,x,y,r*a,c)
+  disk(d,x-.6,y-.7,.38*r,'#fff3bb')
+ else:
+  disk(d,x,y,r,'#522526');disk(d,x-.5,y-.8,r*.4,'#81443d')
+
+def key(d,x,y,w,h,label='',active=False,style='black',size=14):
+ top,low,fg={'black':((73,75,81),(31,32,37),'#f4f3ea'),'grey':((132,137,148),(70,74,85),'#fff'),'gold':((251,216,119),(181,134,48),'#302411'),'blue':((119,179,218),(59,107,148),'#081c2c'),'red':((215,103,87),(142,43,32),'#fff7dd')}[style]
+ rect(d,x-w/2-2,y-h/2-2,w+4,h+7,'#525357',3)
+ rect(d,x-w/2-2,y-h/2-3,w+4,h+7,'#08090c',3)
+ rect(d,x-w/2,y-h/2+2,w,h,'#17171a',2)
+ y+=1 if active else -1
+ grad(d,x-w/2,y-h/2,w,h,top,low,3)
+ line(d,x-w/2+2,y-h/2,x+w/2-2,y-h/2,'#bfc4c6' if style!='gold' else '#fff4bd',.8)
+ if label:text(d,x,y-.5,label,size,fg,w-5)
+def rubber(d,x,y,w,h):
+ rect(d,x-w/2-2,y-h/2-1,w+4,h+6,'#050506',3)
+ grad(d,x-w/2,y-h/2,w,h,(92,93,97),(23,24,27),2)
+ line(d,x-w/2+1,y-h/2,x+w/2-1,y-h/2,'#b7babc',.8)
+def tri(d,x,y,dx,dy):
+ d.polygon([xy(x+dx,y+dy),xy(x-dx-dy,y-dy+dx),xy(x-dx+dy,y-dy-dx)],fill='#ebece9')
 def lcd(d,x,y,w,h):
- rect(d,x-5,y-5,w+10,h+11,'#48484b',5)
- rect(d,x-5,y-5,w+10,h+10,black,5)
- for j in range(h):
-  n=round(21*sin(3.14*j/h))-max(0,4-j)*5
-  line(d,x,y+j,x+w,y+j,(96+n,202+n,180+n),1.1)
-strips={}
-for kind in ['dial','toggle']:
- strip=Image.new('RGBA',(110,124*64))
- for k in range(64):
-  im=Image.new('RGBA',xy(110,124));d=ImageDraw.Draw(im)
-  if kind=='dial':
-   for j in range(21):
-    y=19+j*4.3
-    for side in (-1,1):
-     line(d,55+side*22,y,55+side*(31 if j%5==0 else 26),y,'#b7b7b7' if j%5==0 else '#858589',1.2)
-   rect(d,44,7,22,111,'#5e5e62',4);rect(d,44,6,22,111,black,4)
-   rect(d,46,8,18,106,'#1c1c20',3);rect(d,52,10,6,102,'#020203',2)
-   y=105-86*k/63
-   rect(d,36,y-12,38,28,black,4);rect(d,37,y-13,36,26,'#757579',3)
-   for i in range(24):
-    line(d,38,y-11+i,72,y-11+i,grey(28+int(35*(1-i/24)**2)+10*(i%3==0)),1)
-   rect(d,38,y-1,34,2,cream)
-  else:
-   on=k>31
-   for r,c in [(9,'#505054'),(8,black),(6,'#992018' if on else '#351f20'),(4,'#ff4328' if on else '#492425'),(2,'#ffd3ab' if on else '#613638')]:disk(d,55,33,r,c)
-   rect(d,17,48,76,41,'#57575b',10);rect(d,17,47,76,41,black,10)
-   y=51 if on else 48
-   rect(d,20,y,70,34,'#1a1a1d',8)
-   for i in range(13):rect(d,21,y+i,68,29-i,grey(100-int(62*(i/12)**.4)),7)
-   text(d,55,y+15,'ON' if on else 'OFF',14,cream)
-  strip.paste(im.resize((110,124),Image.Resampling.LANCZOS),(0,k*124))
- strips[kind]=strip;strip.save(D/(kind+'.png'))
+ rect(d,x-5,y-5,w+10,h+11,'#626267',4)
+ rect(d,x-5,y-6,w+10,h+11,'#070709',4)
+ grad(d,x,y,w,h,*glass)
+ for i in range(3):line(d,x,y+i,x+w,y+i,shadow[i],1)
 def paint():
  im=Image.new('RGB',xy(480,237),black);d=ImageDraw.Draw(im)
- for j in range(237):
-  n=round(42-12*j/237+15*max(0,1-abs(j-3)/3))
-  line(d,0,j,480,j,(n,n,n+4),1.1)
- line(d,0,38,480,38,'#438bc9');line(d,0,37,480,37,black)
+ grad(d,0,0,480,237,*body)
+ line(d,0,1,480,1,'#63646a',.6)
+ for x in (9,471):
+  disk(d,x,15,3.8,'#0c0d0f');disk(d,x,15,2.8,'#4b4d51');line(d,x-1.6,16.3,x+1.6,13.7,'#16171a',1)
  return im,d
+body=((49,53,58),(23,27,34))
+glass=((98,185,173),(151,228,198))
+shadow=['#26554e','#447d74','#519187']
+dark='#122e32';accent='#a1ead5';cream='#eff4f5'
+titles=['PATCH','CONTROL','UPPER 1','UPPER 2','LOWER 1','LOWER 2','TONE']
+values=['Factory','Fantasia','-4 dB','Off','Stored','+0','+0','+0']
+def kind(j):
+ if j==0:return 'bank'
+ if j==1:return 'program'
+ if j in (5,8,50,51):return 'stick'
+ if j in (4,13,14,15):return 'select'
+ if len(rows[j][4])==2:return 'toggle'
+ return 'dial'
+def control(d,t,k):
+ if t=='stick':
+  for r,c in [(47,'#646870'),(46,'#090b0d'),(42,'#42464a'),(40,'#191b20'),(36,'#111419')]:disk(d,55,61,r,c)
+  for i in range(4):
+   a=radians(i*90);line(d,55+38*cos(a),61+38*sin(a),55+44*cos(a),61+44*sin(a),'#e7e8e9',1.4)
+  for i in range(5):disk(d,55,61,28-i*4,grey(29+i*6));disk(d,55,61,26-i*4,grey(14+i*4))
+  x=55+54*(k/63-.5)
+  line(d,55,61,x,45,'#0c0c0d',11);line(d,53,60,x-2,45,'#aaaeb6',3)
+  disk(d,x+2,46,16,'#090a0d')
+  for i in range(15):disk(d,x-i*.31,44-i*.4,15-i,grey(int(26+105*(i/15)**2)))
+  disk(d,x-5,37,2,'#dcdde4')
+  text(d,55,115,'−     +',13,cream)
+ elif t in ('bank','select'):
+  for i in range(8):
+   rect(d,9+12*i,17,8,8,'#101218',1)
+   rect(d,10+12*i,18,6,6,'#ff6034' if i==round(k/9) else '#682e28',1)
+  for y,label in [(48,'INC  +'),(86,'DEC  −')]:
+   key(d,55,y,77,26,label,False,'gold' if t=='bank' else 'grey')
+ elif t=='program':
+  for row in range(2):
+   text(d,55,10+56*row,['BANK','NUMBER'][row],12,'#90c9f3')
+   n=[k//8,k%8][row]
+   for i in range(8):
+    x=9+i*13;y=27+56*row
+    led(d,x,y,i==n,2.7)
+    rect(d,x-5,y+7,10,16,'#797e87' if i==n else '#434952',1)
+    text(d,x,y+14,str(i+1),11,cream)
+ elif t=='toggle':
+  led(d,55,27,k>31,4)
+  key(d,55,60,75,33,'',k>31,'blue')
+  rect(d,31,57,48,3,'#223645',1)
+  text(d,55,97,'ON / OFF',12,cream)
+ else:
+  rect(d,41,7,28,107,'#5b6468',2);rect(d,41,6,28,107,'#090a0c',2)
+  rect(d,44,9,22,101,'#272c33');rect(d,51,10,8,99,'#040506')
+  for i in range(11):
+   y=17+8.5*i;line(d,73,y,80 if i%5 else 87,y,'#d5e0e9')
+  y=102-85*k/63;rubber(d,55,y,41,22)
+  for dy in (-6,6):line(d,38,y+dy,72,y+dy,'#161919',1.6)
+  rect(d,35,y-1,40,2,'#ecf0ee')
 def logo(d):
- text(d,16,15,'D-FIFTY',25,cream,87,'lm')
- rect(d,17,29,60,3,silver);rect(d,77,29,12,3,'#66a8da')
-titles=['PLAYER','CONTROL','UPPER 1','UPPER 2','LOWER 1','LOWER 2','TONE']
+ text(d,21,17,'D-FIFTY',25,'#80c5ff',92,'lm')
+ rect(d,21,32,85,2,'#438bc8')
+def page(d,pg,side):
+ text(d,240,18,titles[pg],18,cream)
+ for j in range(7):
+  x=331+19*j
+  rect(d,x,12,14,10,'#121518',1);rect(d,x+2,14,10,6,'#ff5532' if pg==j else '#622a28')
+ for i in range(4):
+  x=60+i*120
+  rect(d,x-54,44,108,22,'#345e85',2)
+  text(d,x,54,rows[pg*8+side*4+i][1],15,cream,102)
+ lcd(d,11,200,458,27)
+ for x in (120,240,360):line(d,x,203,x,224,'#579789')
+valueY=201
+controlY=73
+knobs=[kind(j) for j in range(len(rows))]
+strips={}
+for t in sorted(set(knobs)):
+ strip=Image.new('RGBA',(110,124*64))
+ for k in range(64):
+  im=Image.new('RGBA',xy(110,124));control(ImageDraw.Draw(im),t,k)
+  strip.paste(im.resize((110,124),Image.Resampling.LANCZOS),(0,k*124))
+ strips[t]=strip;strip.save(D/(t+'.png'))
 for pg,title in enumerate(titles):
  preview=Image.new('RGB',(960,237))
  for side in range(2):
-  im,d=paint();logo(d)
-  text(d,240,19,title,18,cream)
-  for j in range(7):
-   x=351+j*18;disk(d,x,19,5,black);disk(d,x,19,3,'#ff4829' if j==pg else '#512624')
-  lcd(d,12,201,456,24)
-  for i in range(4):
-   x=60+i*120;r=rows[pg*8+side*4+i]
-   text(d,x,56,r[1].upper(),16,cream,100)
-   if i:line(d,x-60,205,x-60,221,'#428579')
+  im,d=paint();logo(d);page(d,pg,side)
   img=im.resize((480,237),Image.Resampling.LANCZOS)
   img.save(D/f'dfiftyp{pg+1}-{"right" if side else "left"}.png')
   if pg==0:
    for i in range(4):
-    j=side*4+i;k=[0,0,42,0,0,32,32,32][j]
-    a=strips['toggle' if j==3 else 'dial'].crop((0,124*k,110,124*(k+1)))
-    img.paste(a,(5+120*i,73),a)
-    t=Image.new('RGBA',xy(100,26));text(ImageDraw.Draw(t),50,13,['1/1 Factory (64)','00 Fantasia','-4 dB','Off','Stored','+0','+0','+0'][j],16,dark,96)
-    v=t.resize((100,26));img.paste(v,(10+i*120,201),v)
+    j=side*4+i;k=round(defaults[j]*63)
+    a=strips[knobs[j]].crop((0,124*k,110,124*(k+1)))
+    img.paste(a,(5+120*i,controlY),a)
+    t=Image.new('RGBA',xy(100,26));text(ImageDraw.Draw(t),50,13,values[j],16,dark,96)
+    v=t.resize((100,26));img.paste(v,(10+i*120,valueY),v)
    preview.paste(img,(480*side,0))
  if pg==0:preview.save(screens/'preview-1.png')
 im,d=paint();logo(d);lcd(d,12,46,456,180);rect(d,14,123,452,26,dark,2)
