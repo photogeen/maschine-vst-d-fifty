@@ -216,7 +216,14 @@ fn main() {
         };
         let mut programs = Vec::new();
         let mut starts = Vec::new();
-        let total = text(0, 0.)
+        let silent = std::env::args().any(|a| a == "--silent");
+        let total = if silent {
+            assert!(text(0, 0.).starts_with("Add "));
+            assert_eq!(text(1, 0.), "No patches");
+            println!("{}", text(0, 0.));
+            programs.push((0., 0.));
+            0
+        } else { text(0, 0.)
             .split('/')
             .nth(1)
             .unwrap()
@@ -224,7 +231,7 @@ fn main() {
             .next()
             .unwrap()
             .parse::<i32>()
-            .unwrap();
+            .unwrap() };
         for bank in 0..total {
             let b = bank as f64 / (total - 1).max(1) as f64;
             ctrl.setParamNormalized(0, b);
@@ -249,10 +256,9 @@ fn main() {
                 programs.push((b, x));
             }
         }
-        assert!(programs.len() >= 16);
-        let silent = std::env::args().any(|a| a == "--silent");
+        assert!(!programs.is_empty());
         let last = programs.len() as i32 - 1;
-        println!("{} banks, {} slots verified", total, last + 1);
+        println!("{} banks, {} slots verified", total, if silent {0} else {last + 1});
         ctrl.setParamNormalized(0, 0.);
         let stream = |v| {
             ComWrapper::new(Snapshot(std::cell::Cell::new(v)))
@@ -265,14 +271,14 @@ fn main() {
         let old_count = total;
         for bank in 0..old_count {
             let mut old = [0.; 56];
-            old[0] = bank as f64 / (old_count - 1) as f64;
+            old[0] = bank as f64 / (old_count - 1).max(1) as f64;
             old[1] = 1.;
             let state = stream(old);
             assert_eq!(comp.setState(state.as_ptr()), 0);
             assert_eq!(comp.getState(saved.as_ptr()), 0);
             for restored in [&state, &saved] {
                 assert_eq!(ctrl.setComponentState(restored.as_ptr()), 0);
-                assert!((ctrl.getParamNormalized(0) - bank as f64 / (total - 1) as f64).abs() < 1e-10);
+                assert!((ctrl.getParamNormalized(0) - bank as f64 / (total - 1).max(1) as f64).abs() < 1e-10);
                 assert_eq!(ctrl.getParamNormalized(1), 1.);
             }
         }

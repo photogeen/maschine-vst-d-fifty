@@ -54,6 +54,7 @@ struct Spec {
 include!("bank.rs");
 extern "C" {
     fn df_choose(p: *mut c_void, program: i32);
+    fn df_missing() -> *const c_char;
     fn df_count() -> i32;
 
     fn df_name(program: i32) -> *const c_char;
@@ -90,13 +91,13 @@ impl Spec {
     }
 }
 fn bank_index(x: f64) -> i32 {
-    unsafe { (x.clamp(0., 1.) * (df_banks() - 1) as f64).round() as i32 }
+    unsafe { (x.clamp(0., 1.) * (df_banks() - 1).max(0) as f64).round() as i32 }
 }
 fn bank_len(b: i32) -> i32 {
     unsafe { df_start(b + 1) - df_start(b) }
 }
 fn slot_index(b: i32, x: f64) -> i32 {
-    (x.clamp(0., 1.) * (bank_len(b) - 1) as f64).round() as i32
+    (x.clamp(0., 1.) * (bank_len(b) - 1).max(0) as f64).round() as i32
 }
 fn program_index(b: f64, x: f64) -> i32 {
     let i = bank_index(b);
@@ -505,7 +506,10 @@ impl IEditControllerTrait for Controller {
             return kInvalidArgument;
         };
         let v = p.plain(x);
-        let t = if id == 0 {
+        let t = if id < 2 && df_count() == 0 {
+            if id == 0 { std::ffi::CStr::from_ptr(df_missing()).to_string_lossy().into_owned() }
+            else { "No patches".to_string() }
+        } else if id == 0 {
             let b = bank_index(x);
             let name = std::ffi::CStr::from_ptr(df_bank_name(b)).to_string_lossy();
             format!("{}/{} {} ({})", b + 1, df_banks(), name, bank_len(b))

@@ -77,26 +77,6 @@ static vector<Slot> decode(const Bytes& b){
  }
  return out;
 }
-static Data sound(int i,int wave=-1){
- Data p{};
- for(int t=0;t<2;t++){
-  for(int j=0;j<2;j++){
-   auto q=p.data()+192*t+64*j;
-   q[0]=36+12*t+(j?(i%4==1?7:i%4==2?-12:0):0);
-   q[1]=50+(j?1:-1)*(2+i%8);q[2]=11;q[3]=q[5]=1;q[6]=(i+j+t)%2;q[7]=max(0,wave);
-   q[8]=15+i*2;q[9]=7;q[13]=68+(i*7)%33;q[14]=i%12;q[15]=11;q[17]=7;q[18]=25;
-   int env[]={2,35,34,32,28,100,90,80,65};copy_n(env,9,q+22);
-   q[35]=90;q[36]=50;q[38]=6;
-   int amp[]={i>=8?30+i:2,30+i,40,45,24+2*i,100,95,85,i%4==3?15:78};
-   copy_n(amp,9,q+39);
-  }
-  auto c=p.data()+192*t+128;c[10]=wave>=0?2:0;fill_n(c+17,5,50);c[23]=50;
-  for(int k=25;k<37;k+=4)c[k+1]=c[k+3]=50;
-  int fx[]={6,12,8,4,12,1,40,40,15+2*i,3,50};copy_n(fx,11,c+37);
- }
- int common[]={i>=8?1:0,24,0,0,24,24,50,50,2,12,0,0,i%8,20+i,90,50};
- copy_n(common,16,p.data()+402);return p;
-}
 struct Library {
  vector<Slot> slots;
  vector<Bank> banks;
@@ -105,18 +85,12 @@ struct Library {
   Dl_info info{};dladdr((void*)anchor,&info);
   string path=info.dli_fname?info.dli_fname:"";
   path=path.substr(0,path.rfind('/'))+"/../Resources/";
-  Bytes a,b,rom;
+  Bytes a,b;
   for(auto f:files(path+"ROMs")){
    auto x=readfile(path+"ROMs/"+f);
    if(x.size()==524288&&equal(x.begin(),x.begin()+262144,x.begin()+262144))x.resize(262144);
-   if(x.size()==65536&&crc(x)==0xccba4e46)rom=x;
    if(x.size()==262144){if(crc(x)==0x1461c0fb)a=x;else if(crc(x)==0xe50599bf)b=x;}
    if(x.size()==524288&&crc(x)==0xe2aed2d9){a.assign(x.begin(),x.begin()+262144);b.assign(x.begin()+262144,x.end());}
-  }
-  const char* names[]={"Glass Orbit","Fifth Avenue","Low Tide","Silk Pluck","City Pulse","Seven Stars","Deep Blue","Ivory Dust","Night Air","Open Sky","Slow Motion","Solar Rain","Polar Light","Cloud Nine","Velvet Sea","Afterglow"};
-  for(int i=0;i<16;i++){
-   if(i%8==0)banks.push_back({i?"Atmospheres":"Circuit Keys",i});
-   slots.push_back({names[i],sound(i)});
   }
   if(!a.empty()&&!b.empty()){
    a.insert(a.end(),b.begin(),b.end());
@@ -125,9 +99,6 @@ struct Library {
     unsigned o=(r&0x8000)|((r<<8)&0x4000)|((r>>1)&0x3f80)|((r<<1)&0x7e)|((r>>7)&1);
     pcm.push_back((o&32768?-1:1)*32767*exp2(((o&32767)-32767.0)/2048.0));
    }
-   string labels(rom.begin(),rom.end());auto at=labels.find("Marmba");
-   banks.push_back({"PCM Attacks",16});
-   for(int i=0;i<47;i++)slots.push_back({at<labels.size()&&at+282<=labels.size()?trim(labels.substr(at+i*6,6)):"Wave "+to_string(i+1),sound(0,i)});
    for(auto f:files(path+"Banks")){
     auto dot=f.rfind('.');if(dot==string::npos)continue;
     auto ext=f.substr(dot);for(auto& c:ext)if(c>='A'&&c<='Z')c+=32;
@@ -177,6 +148,7 @@ struct Voice{
  }
 };
 extern "C" {
+const char* df_missing(){return lib().pcm.empty()?"Add IC30 + IC29":"Add D-50 bank";}
 int df_banks(){return lib().banks.size();}
 int df_count(){return lib().slots.size();}
 int df_start(int b){return b>=0&&b<df_banks()?lib().banks[b].start:df_count();}
@@ -185,12 +157,13 @@ const char* df_bank_name(int b){return b>=0&&b<df_banks()?lib().banks[b].name.c_
 Voice* df_new(){lib();return new Voice;}
 void df_drop(Voice* s){delete s;}
 void df_newrate(Voice* s,double r){s->step=32000./clamp(r,8000.,384000.);s->reset=s->dirty=true;}
-void df_choose(Voice* s,int p){s->program=clamp(p,0,df_count()-1);s->dirty=s->reset=true;}
+void df_choose(Voice* s,int p){s->program=clamp(p,0,max(0,df_count()-1));s->dirty=s->reset=true;}
 void df_set(Voice* s,int id,int x){
  if(id==2)s->gain=powf(10,x/20.f);
  else if(id>=4&&id<56&&s->v[id]!=x){s->v[id]=x;s->dirty=true;}
 }
 void df_midi(Voice* s,const uint8_t* m){
+ if(!df_count())return;
  int op=m[0]&240,k=m[1]&127,x=m[2]&127;
  if(op==144&&x){s->commit();s->held[k]=false;s->synth.note_on(k,x/127.f);return;}
  if(op==128||op==144){if(s->pedal)s->held[k]=true;else s->synth.note_off(k);return;}
@@ -205,6 +178,7 @@ void df_midi(Voice* s,const uint8_t* m){
  if(!s->reset)s->controls();
 }
 void df_render(Voice* s,float* l,float* r,int n){
+ if(!df_count()){fill_n(l,n,0.f);fill_n(r,n,0.f);return;}
  s->commit();
  for(int i=0;i<n;i++){
   while(s->pos>=1){s->a=s->c;s->b=s->d;s->synth.next_stereo(s->c,s->d);s->pos-=1;}

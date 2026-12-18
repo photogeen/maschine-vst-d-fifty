@@ -83,15 +83,15 @@ for pg,title in enumerate(titles):
     j=side*4+i;k=[0,0,42,0,0,32,32,32][j]
     a=strips['toggle' if j==3 else 'dial'].crop((0,124*k,110,124*(k+1)))
     img.paste(a,(5+120*i,73),a)
-    t=Image.new('RGBA',xy(100,26));text(ImageDraw.Draw(t),50,13,['1/2 Circuit Keys (8)','00 Glass Orbit','-4 dB','Off','Stored','+0','+0','+0'][j],16,dark,96)
+    t=Image.new('RGBA',xy(100,26));text(ImageDraw.Draw(t),50,13,['1/1 Factory (64)','00 Fantasia','-4 dB','Off','Stored','+0','+0','+0'][j],16,dark,96)
     v=t.resize((100,26));img.paste(v,(10+i*120,201),v)
    preview.paste(img,(480*side,0))
  if pg==0:preview.save(screens/'preview-1.png')
 im,d=paint();logo(d);lcd(d,12,46,456,180);rect(d,14,123,452,26,dark,2)
 im.resize((480,237)).save(D/'picker.png')
-for view,items,pos in [('bank',['Circuit Keys','Atmospheres'],0),('preset',['Glass Orbit','Fifth Avenue','Low Tide','Silk Pluck','City Pulse','Seven Stars','Deep Blue','Ivory Dust'],3)]:
+for view,items,pos in [('bank',['Factory'],0),('preset',['Fantasia','Metal Harp','Jazz Guitar Duo','Arco Strings','Horn Section','Living Calliope','D-50 Voices'],3)]:
  ui=im.copy();d=ImageDraw.Draw(ui)
- text(d,307,20,('BANK' if view=='bank' else 'Circuit Keys')+f'    /    {pos+1} OF {len(items)}',17,cream,327)
+ text(d,307,20,('BANK' if view=='bank' else 'Factory')+f'    /    {pos+1} OF {1 if view=="bank" else 64}',17,cream,327)
  for i,label in enumerate(items[:pos+4]):text(d,240,136+26*(i-pos),f'{i+(view=="bank"):02}   {label}',19 if i==pos else 17,accent if i==pos else dark,430)
  ui.resize((480,237)).save(screens/f'{view}-list.png')
 
